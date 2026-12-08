@@ -145,7 +145,7 @@ export default function AgentPanel() {
               type="text"
               value={parcelId}
               onChange={(e) => setParcelId(e.target.value)}
-              placeholder="e.g. SP948412"
+              placeholder="e.g. P001"
               required
             />
           </div>

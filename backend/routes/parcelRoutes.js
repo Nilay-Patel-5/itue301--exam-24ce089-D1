@@ -18,10 +18,21 @@ function calculateCharge(weightKg, serviceType) {
   return Math.round(multiplied);
 }
 
-function generateTrackingId() {
-  const shortTimestamp = Date.now().toString().slice(-4);
-  const randomDigits = Math.floor(100 + Math.random() * 900);
-  return `SP${shortTimestamp}${randomDigits}`;
+async function generateTrackingId() {
+  const existing = await Parcel.find({ trackingId: /^P\d+$/i })
+    .select('trackingId')
+    .lean();
+
+  let maxNum = 0;
+  for (const item of existing) {
+    const num = parseInt(item.trackingId.slice(1), 10);
+    if (!Number.isNaN(num) && num > maxNum) {
+      maxNum = num;
+    }
+  }
+
+  const nextNum = maxNum + 1;
+  return `P${String(nextNum).padStart(3, '0')}`;
 }
 
 router.post(
@@ -58,7 +69,7 @@ router.post(
       }
 
       const charge = calculateCharge(weightKg, serviceType);
-      const trackingId = generateTrackingId();
+      const trackingId = await generateTrackingId();
 
       const parcel = await Parcel.create({
         trackingId,
@@ -161,7 +172,7 @@ router.patch(
   async (req, res, next) => {
     try {
       const idOrTracking = req.params.id;
-      const parcel = /^SP\d+$/i.test(idOrTracking)
+      const parcel = /^(P\d+|SP\d+)$/i.test(idOrTracking)
         ? await Parcel.findOne({ trackingId: idOrTracking.toUpperCase() })
         : await Parcel.findById(idOrTracking);
       if (!parcel) {
