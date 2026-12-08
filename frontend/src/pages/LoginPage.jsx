@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
@@ -11,27 +12,48 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   if (token) {
     return <Navigate to={role === 'agent' ? '/agent' : '/my-parcels'} replace />;
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!email.trim() || !password.trim()) {
-      setError('Email and password are required.');
-      return;
-    }
+    setSuccessMsg('');
+    setSubmitting(true);
 
-    // Local preview login until API wiring in Task 2
-    login({
-      customer: { name: name || 'Demo Customer', email },
-      token: 'demo-token',
-      role: 'customer',
-    });
-    navigate('/my-parcels');
+    try {
+      if (mode === 'register') {
+        await apiRequest('/auth/register', {
+          method: 'POST',
+          body: { name, email, phone, password },
+        });
+        setSuccessMsg('Registration successful! Please log in with your credentials.');
+        setMode('login');
+        setPassword('');
+      } else {
+        const data = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: { email, password },
+        });
+        login({
+          customer: data.customer,
+          token: data.token,
+          role: data.customer?.role || 'customer',
+        });
+        navigate(data.customer?.role === 'agent' ? '/agent' : '/my-parcels', {
+          replace: true,
+        });
+      }
+    } catch (err) {
+      setError(err.message || 'Authentication failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -43,6 +65,7 @@ export default function LoginPage() {
           onClick={() => {
             setMode('login');
             setError('');
+            setSuccessMsg('');
           }}
         >
           Login
@@ -53,6 +76,7 @@ export default function LoginPage() {
           onClick={() => {
             setMode('register');
             setError('');
+            setSuccessMsg('');
           }}
         >
           Register
@@ -64,6 +88,7 @@ export default function LoginPage() {
       </h1>
 
       {error && <div className="alert alert-error">{error}</div>}
+      {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
       <form className="form-stack" onSubmit={handleSubmit}>
         {mode === 'register' && (
@@ -113,12 +138,19 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
+            minLength={mode === 'register' ? 6 : undefined}
             required
           />
         </div>
 
-        <button type="submit" className="btn btn-primary">
-          {mode === 'login' ? 'Login' : 'Register'}
+        <button type="submit" className="btn btn-primary" disabled={submitting}>
+          {submitting
+            ? mode === 'login'
+              ? 'Signing in...'
+              : 'Creating account...'
+            : mode === 'login'
+              ? 'Login'
+              : 'Register'}
         </button>
       </form>
     </section>

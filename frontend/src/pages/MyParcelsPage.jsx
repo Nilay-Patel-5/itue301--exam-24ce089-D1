@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { apiRequest } from '../api/client';
 import ParcelCard from '../components/ParcelCard';
+import { useAuth } from '../context/AuthContext';
 
 const STATUS_OPTIONS = [
   'All',
@@ -11,19 +14,70 @@ const STATUS_OPTIONS = [
 ];
 
 export default function MyParcelsPage() {
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
+
   const [parcels, setParcels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const handleCancel = (trackingId) => {
-    setParcels((prev) =>
-      prev.map((parcel) =>
-        parcel.trackingId === trackingId
-          ? { ...parcel, status: 'cancelled' }
-          : parcel
-      )
-    );
+  useEffect(() => {
+    let active = true;
+
+    async function fetchParcels() {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await apiRequest('/parcels/my', { token });
+        if (!active) return;
+        setParcels(data.parcels || []);
+      } catch (err) {
+        if (!active) return;
+        if (err.status === 401) {
+          logout();
+          navigate('/', { replace: true });
+          return;
+        }
+        setError('Unable to load your parcels. Please try again.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    fetchParcels();
+    return () => {
+      active = false;
+    };
+  }, [token, logout, navigate]);
+
+  const handleCancel = async (trackingId) => {
+    const target = parcels.find((p) => p.trackingId === trackingId);
+    if (!target) return;
+
+    setError('');
+    try {
+      const data = await apiRequest(`/parcels/${target._id}/cancel`, {
+        method: 'PATCH',
+        token,
+      });
+      const updated = data.parcel;
+      setParcels((prev) =>
+        prev.map((parcel) =>
+          parcel._id === updated._id ? updated : parcel
+        )
+      );
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+      setError(err.message || 'Failed to cancel parcel.');
+    }
   };
 
+  // Derived filtered list at render time; full array stays in state
   const filteredParcels =
     statusFilter === 'All'
       ? parcels
@@ -49,7 +103,11 @@ export default function MyParcelsPage() {
         </div>
       </div>
 
-      {filteredParcels.length === 0 ? (
+      {error && <div className="alert alert-error">{error}</div>}
+
+      {loading ? (
+        <div className="card loading-box">Loading your parcels...</div>
+      ) : filteredParcels.length === 0 ? (
         <div className="card">
           <p>No parcels found.</p>
         </div>
@@ -57,7 +115,7 @@ export default function MyParcelsPage() {
         <div className="parcel-grid">
           {filteredParcels.map((parcel) => (
             <ParcelCard
-              key={parcel.trackingId}
+              key={parcel._id || parcel.trackingId}
               trackingId={parcel.trackingId}
               destinationCity={parcel.destinationCity}
               weightKg={parcel.weightKg}
