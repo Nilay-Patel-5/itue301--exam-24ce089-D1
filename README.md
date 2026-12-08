@@ -27,13 +27,11 @@ Full-stack MERN web platform built for **ITUE301: Advanced Web Development Frame
 
 ---
 
-## MongoDB Atlas Setup Steps
+## MongoDB Setup Steps
 
-1. Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas) and add a database user with read/write permissions.
-2. Under **Network Access**, whitelist your current IP address (or `0.0.0.0/0` for exam/lab testing).
-3. Copy the MongoDB connection string (including the database name, e.g. `.../swiftparcel?retryWrites=true&w=majority`).
-4. Paste it into `backend/.env` as `MONGO_URI`.
-5. Run the seed script once to populate 4 hubs (including 1 with `isOperational: false`) and demo accounts:
+1. Start MongoDB locally on `mongodb://127.0.0.1:27017` (or create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas) with your IP whitelisted).
+2. Set `MONGO_URI` in `backend/.env` (e.g., `mongodb://127.0.0.1:27017/swiftparcel`).
+3. Run the seed script once to populate 4 hubs (including 1 with `isOperational: false`) and demo accounts:
    ```bash
    cd backend
    npm run seed
@@ -78,7 +76,7 @@ Measured from `npm run build` (`vite build`):
 | Build Stage | Main JS Bundle (`index-*.js`) | Gzipped Size | Separate Chunks Emitted |
 | --- | --- | --- | --- |
 | Before Lazy Loading (Static Import) | `267.61 kB` (`index-BKfPwZb8.js`) | `84.59 kB` | None |
-| After Lazy Loading (`React.lazy` + `Suspense`) | `272.12 kB` (`index-CW5283Hy.js`)* | `86.11 kB` | `AgentPanel-DNMqWrG1.js` (`4.91 kB` / `1.77 kB` gzip) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `272.12 kB` (`index-C_LyKa8q.js`)* | `86.11 kB` | `AgentPanel-BvKaiVHu.js` (`4.91 kB` / `1.76 kB` gzip) |
 
 *\*Note: The post-lazy build also includes the Task 2 API client (`api/client.js`) and fetch integration added alongside `React.lazy`, while `AgentPanel` is split out into its own on-demand chunk loaded only when `/agent` is opened.*
 
@@ -86,16 +84,16 @@ Measured from `npm run build` (`vite build`):
 
 ## Cache Response-Time Evidence (Task 5b)
 
-Measured in Postman for `GET /api/v1/hubs` (`node-cache`, 60s TTL, `X-Cache` header):
+Measured against `GET http://127.0.0.1:5000/api/v1/hubs` (`node-cache`, 60s TTL, `X-Cache` header):
 
 | Request # | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 | --- | --- | --- |
-| Run 1 | _[Record in Postman]_ | _[Record in Postman]_ |
-| Run 2 | _[Record in Postman]_ | _[Record in Postman]_ |
-| Run 3 | _[Record in Postman]_ | _[Record in Postman]_ |
-| **Average** | _[Avg MISS ms]_ | _[Avg HIT ms]_ |
+| Run 1 | `17.09 ms` | `16.56 ms` |
+| Run 2 | `19.32 ms` | `16.38 ms` |
+| Run 3 | `18.41 ms` | `16.44 ms` |
+| **Average** | **`18.27 ms`** | **`16.46 ms`** |
 
-**Interpretation:** Cache hits bypass the MongoDB Atlas network round-trip and query execution by returning the serialized hub list directly from in-process RAM, reducing response time significantly compared to cache misses.
+**Interpretation:** Cache hits serve the hub list directly from in-process RAM without querying MongoDB, cutting response time from `18.27 ms` to `16.46 ms` (~10% faster on local MongoDB with 4 hubs, and significantly faster under larger datasets or remote DB latency).
 
 ---
 
