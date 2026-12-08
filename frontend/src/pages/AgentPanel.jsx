@@ -47,7 +47,7 @@ export default function AgentPanel() {
         prev.map((h) => (h._id === data.hub._id ? data.hub : h))
       );
       setMessage(
-        `${data.hub.name} is now ${data.hub.isOperational ? 'Operational' : 'Not Operational'} (cache invalidated).`
+        `${data.hub.name} is now ${data.hub.isOperational ? 'Operational' : 'Inactive'}.`
       );
     } catch (err) {
       if (err.status === 401) {
@@ -90,9 +90,8 @@ export default function AgentPanel() {
           <h1>Delivery Agent Panel</h1>
         </div>
         <p>
-          Status updates and hub operational controls for delivery agents.
-          Manage parcel transitions (<code>booked → in-transit → out-for-delivery → delivered</code>)
-          and toggle hub availability below.
+          Manage parcel delivery transitions (Booked → In Transit → Out for Delivery → Delivered)
+          and update hub operational availability below.
         </p>
 
         {error && <div className="alert alert-error" style={{ marginTop: '12px' }}>{error}</div>}
@@ -100,13 +99,13 @@ export default function AgentPanel() {
 
         <form className="form-stack" style={{ marginTop: '16px' }} onSubmit={handleAdvanceStatus}>
           <div className="form-group">
-            <label htmlFor="parcelId">Parcel MongoDB ID (for status update)</label>
+            <label htmlFor="parcelId">Tracking ID</label>
             <input
               id="parcelId"
               type="text"
               value={parcelId}
               onChange={(e) => setParcelId(e.target.value)}
-              placeholder="Paste Parcel _id"
+              placeholder="e.g. SP17967187183849484"
               required
             />
           </div>

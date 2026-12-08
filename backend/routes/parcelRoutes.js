@@ -144,7 +144,10 @@ router.patch(
   authorize('agent'),
   async (req, res, next) => {
     try {
-      const parcel = await Parcel.findById(req.params.id);
+      const idOrTracking = req.params.id;
+      const parcel = /^SP\d+$/i.test(idOrTracking)
+        ? await Parcel.findOne({ trackingId: idOrTracking.toUpperCase() })
+        : await Parcel.findById(idOrTracking);
       if (!parcel) {
         return res.status(404).json({
           success: false,
