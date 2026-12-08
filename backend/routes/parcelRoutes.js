@@ -2,9 +2,11 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Parcel = require('../models/Parcel');
 const Hub = require('../models/Hub');
+const Customer = require('../models/Customer');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateParcel = require('../middleware/validateParcel');
+const parcelEvents = require('../events/parcelEvents');
 
 const router = express.Router();
 
@@ -42,7 +44,11 @@ router.post(
         });
       }
 
-      const hub = await Hub.findById(originHubId);
+      const [hub, customer] = await Promise.all([
+        Hub.findById(originHubId),
+        Customer.findById(req.user.id).select('email'),
+      ]);
+
       if (!hub || !hub.isOperational) {
         return res.status(400).json({
           success: false,
@@ -64,10 +70,17 @@ router.post(
         status: 'booked',
       });
 
-      return res.status(201).json({
+      res.status(201).json({
         success: true,
         parcel,
       });
+
+      parcelEvents.emit('parcel-booked', {
+        trackingId: parcel.trackingId,
+        destinationCity: parcel.destinationCity,
+        email: customer?.email || 'unknown@swiftparcel.com',
+      });
+      return undefined;
     } catch (err) {
       return next(err);
     }
