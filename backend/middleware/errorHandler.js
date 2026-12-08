@@ -21,9 +21,10 @@ function errorHandler(err, req, res, next) {
   }
 
   if (err.name === 'CastError') {
+    const fieldName = err.path === '_id' ? 'ID' : err.path || 'ID';
     return res.status(400).json({
       success: false,
-      message: `Invalid ${err.path || 'identifier'} format`,
+      message: `Invalid ${fieldName} format`,
     });
   }
 

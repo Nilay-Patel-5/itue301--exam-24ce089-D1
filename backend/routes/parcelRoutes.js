@@ -19,8 +19,9 @@ function calculateCharge(weightKg, serviceType) {
 }
 
 function generateTrackingId() {
-  const randomDigits = Math.floor(1000 + Math.random() * 9000);
-  return `SP${Date.now()}${randomDigits}`;
+  const shortTimestamp = Date.now().toString().slice(-4);
+  const randomDigits = Math.floor(100 + Math.random() * 900);
+  return `SP${shortTimestamp}${randomDigits}`;
 }
 
 router.post(
@@ -86,6 +87,21 @@ router.post(
     }
   }
 );
+
+router.get('/', authGuard, authorize('agent'), async (req, res, next) => {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city');
+
+    return res.status(200).json({
+      success: true,
+      parcels,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 router.get('/my', authGuard, authorize('customer'), async (req, res, next) => {
   try {

@@ -3,12 +3,25 @@ import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
+const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
+
+const STATUS_COLORS = {
+  booked: '#2563eb',
+  'in-transit': '#ea580c',
+  'out-for-delivery': '#7c3aed',
+  delivered: '#16a34a',
+  cancelled: '#6b7280',
+};
+
 export default function AgentPanel() {
   const { token, logout } = useAuth();
   const navigate = useNavigate();
 
   const [hubs, setHubs] = useState([]);
   const [loadingHubs, setLoadingHubs] = useState(true);
+  const [parcels, setParcels] = useState([]);
+  const [loadingParcels, setLoadingParcels] = useState(true);
+
   const [parcelId, setParcelId] = useState('');
   const [nextStatus, setNextStatus] = useState('in-transit');
   const [message, setMessage] = useState('');
@@ -16,24 +29,37 @@ export default function AgentPanel() {
 
   useEffect(() => {
     let active = true;
-    async function loadHubs() {
+    async function loadAgentData() {
       setLoadingHubs(true);
+      setLoadingParcels(true);
       try {
-        const data = await apiRequest('/hubs');
+        const [hubData, parcelData] = await Promise.all([
+          apiRequest('/hubs'),
+          apiRequest('/parcels', { token }),
+        ]);
         if (!active) return;
-        setHubs(data.hubs || []);
+        setHubs(hubData.hubs || []);
+        setParcels(parcelData.parcels || []);
       } catch (err) {
         if (!active) return;
-        setError(err.message || 'Unable to load hubs.');
+        if (err.status === 401) {
+          logout();
+          navigate('/', { replace: true });
+          return;
+        }
+        setError(err.message || 'Unable to load agent workspace data.');
       } finally {
-        if (active) setLoadingHubs(false);
+        if (active) {
+          setLoadingHubs(false);
+          setLoadingParcels(false);
+        }
       }
     }
-    loadHubs();
+    loadAgentData();
     return () => {
       active = false;
     };
-  }, []);
+  }, [token, logout, navigate]);
 
   const handleToggleHub = async (hubId) => {
     setError('');
@@ -59,6 +85,16 @@ export default function AgentPanel() {
     }
   };
 
+  const handleSelectParcel = (parcel) => {
+    setParcelId(parcel.trackingId);
+    const idx = FLOW.indexOf(parcel.status);
+    if (idx !== -1 && idx < FLOW.length - 1) {
+      setNextStatus(FLOW[idx + 1]);
+    }
+    setError('');
+    setMessage('');
+  };
+
   const handleAdvanceStatus = async (e) => {
     e.preventDefault();
     setError('');
@@ -69,8 +105,12 @@ export default function AgentPanel() {
         token,
         body: { status: nextStatus },
       });
+      const updated = data.parcel;
+      setParcels((prev) =>
+        prev.map((p) => (p._id === updated._id ? { ...p, status: updated.status } : p))
+      );
       setMessage(
-        `Parcel ${data.parcel.trackingId} updated to "${data.parcel.status}".`
+        `Parcel ${updated.trackingId} updated to "${updated.status}".`
       );
       setParcelId('');
     } catch (err) {
@@ -105,7 +145,7 @@ export default function AgentPanel() {
               type="text"
               value={parcelId}
               onChange={(e) => setParcelId(e.target.value)}
-              placeholder="e.g. SP17967187183849484"
+              placeholder="e.g. SP948412"
               required
             />
           </div>
@@ -125,6 +165,60 @@ export default function AgentPanel() {
             Update Parcel Status
           </button>
         </form>
+      </div>
+
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Active Parcels</h2>
+        {loadingParcels ? (
+          <div className="loading-box">Loading parcels...</div>
+        ) : parcels.length === 0 ? (
+          <p>No parcels booked yet.</p>
+        ) : (
+          <div className="form-stack">
+            {parcels.map((parcel) => {
+              const idx = FLOW.indexOf(parcel.status);
+              const canAdvance = idx !== -1 && idx < FLOW.length - 1;
+              return (
+                <div
+                  key={parcel._id || parcel.trackingId}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '10px 12px',
+                    border: '1px solid var(--border)',
+                    borderRadius: '8px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div>
+                    <strong className="tracking-id">{parcel.trackingId}</strong>{' '}
+                    → {parcel.destinationCity} ({parcel.weightKg} kg){' '}
+                    <span
+                      className="status-pill"
+                      style={{
+                        backgroundColor: STATUS_COLORS[parcel.status] || '#6b7280',
+                        marginLeft: '8px',
+                      }}
+                    >
+                      {parcel.status}
+                    </span>
+                  </div>
+                  {canAdvance && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => handleSelectParcel(parcel)}
+                    >
+                      Select
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="card">
