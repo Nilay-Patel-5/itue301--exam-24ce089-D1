@@ -29,16 +29,19 @@ export default function NavBar() {
 
         {token && (
           <>
-            <Link to="/book" className={linkClass('/book')}>
-              Book Parcel
-            </Link>
-            <Link to="/my-parcels" className={linkClass('/my-parcels')}>
-              My Parcels
-            </Link>
-            {role === 'agent' && (
+            {role === 'agent' ? (
               <Link to="/agent" className={linkClass('/agent')}>
                 Agent Panel
               </Link>
+            ) : (
+              <>
+                <Link to="/book" className={linkClass('/book')}>
+                  Book Parcel
+                </Link>
+                <Link to="/my-parcels" className={linkClass('/my-parcels')}>
+                  My Parcels
+                </Link>
+              </>
             )}
             <span className="nav-user">
               {customer?.name ? `${customer.name} (${role})` : role}

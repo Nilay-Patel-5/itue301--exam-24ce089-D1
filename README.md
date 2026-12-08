@@ -78,7 +78,7 @@ Measured from `npm run build` (`vite build`):
 | Build Stage | Main JS Bundle (`index-*.js`) | Gzipped Size | Separate Chunks Emitted |
 | --- | --- | --- | --- |
 | Before Lazy Loading (Static Import) | `267.61 kB` (`index-BKfPwZb8.js`) | `84.59 kB` | None |
-| After Lazy Loading (`React.lazy` + `Suspense`) | `271.92 kB` (`index-CSc2MB_0.js`)* | `86.05 kB` | `AgentPanel-BlqGyL1x.js` (`0.37 kB` / `0.26 kB` gzip) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `272.12 kB` (`index-B00H2Uwz.js`)* | `86.11 kB` | `AgentPanel-CieoxQfL.js` (`3.56 kB` / `1.45 kB` gzip) |
 
 *\*Note: The post-lazy build also includes the Task 2 API client (`api/client.js`) and fetch integration added alongside `React.lazy`, while `AgentPanel` is split out into its own on-demand chunk loaded only when `/agent` is opened.*
 

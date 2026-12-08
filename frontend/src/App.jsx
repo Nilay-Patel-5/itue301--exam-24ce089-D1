@@ -19,7 +19,7 @@ export default function App() {
             <Route
               path="/book"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredRole="customer" redirectTo="/agent">
                   <BookParcelPage />
                 </ProtectedRoute>
               }
@@ -27,7 +27,7 @@ export default function App() {
             <Route
               path="/my-parcels"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredRole="customer" redirectTo="/agent">
                   <MyParcelsPage />
                 </ProtectedRoute>
               }
@@ -35,7 +35,7 @@ export default function App() {
             <Route
               path="/agent"
               element={
-                <ProtectedRoute requiredRole="agent">
+                <ProtectedRoute requiredRole="agent" redirectTo="/my-parcels">
                   <AgentPanel />
                 </ProtectedRoute>
               }
